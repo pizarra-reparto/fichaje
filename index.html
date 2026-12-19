@@ -280,6 +280,26 @@ tr.det td{background:#f8fafc}
   .hoja th,.hoja td{padding:4px 6px;border:1px solid #bbb}
   .firmas{display:flex;justify-content:space-between;margin-top:40px}
   .firmas div{width:42%;border-top:1px solid #000;padding-top:6px;text-align:center}
+  /* Hoja mensual de registro de jornada (formato de la gestoría) */
+  .hoja-rj{font-family:Arial,Helvetica,sans-serif;font-size:11px;padding:0 4px;color:#000}
+  .hoja-rj h1{font-size:15px;text-align:center;margin:0 0 8px}
+  .hoja-rj table{width:100%;border-collapse:collapse}
+  .hoja-rj .cab-rj td{border:1px solid #000;padding:2px 5px;font-size:9px}
+  .hoja-rj .cab-rj td.et{font-size:11px;width:17%;white-space:nowrap}
+  .hoja-rj .dias-rj{margin-top:10px}
+  .hoja-rj .dias-rj th{border:1px solid #000;font-weight:400;font-size:10.5px;padding:2px;background:#e6e6e6;color:#000;text-align:center;text-transform:none;letter-spacing:0}
+  .hoja-rj .dias-rj td{border:1px solid #000;padding:0 4px;height:17px;text-align:center;font-size:10.5px}
+  .hoja-rj .dias-rj td.d{text-align:left;padding-left:8px}
+  .hoja-rj .dias-rj td.marca{font-size:9px;letter-spacing:.05em;color:#333}
+  .hoja-rj .dias-rj tr.dom td{background:#f3f3f3}
+  .hoja-rj .dias-rj tr.tot td{background:#e6e6e6;height:28px;text-align:left}
+  .hoja-rj .dias-rj tr.tot td.h{text-align:center}
+  .hoja-rj .firmas-rj{display:flex;justify-content:space-between;margin:14px 0 0;padding:0 5px}
+  .hoja-rj .firmas-rj div{width:42%}
+  .hoja-rj .lugar-rj{margin-top:70px;padding:0 5px;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .hoja-rj .lugar-rj span{display:inline-block;border-bottom:1px solid #000;text-align:center}
+  .hoja-rj .legal-rj{margin-top:30px}
+  .hoja-rj .legal-rj p{font-size:7.5px;margin:0 0 6px}
 }
 </style>
 </head>
@@ -462,6 +482,16 @@ tr.det td{background:#f8fafc}
       <div id="s-dirs" class="grid2" style="margin-top:4px"></div>
       <div class="fila-btn" style="justify-content:flex-start"><button class="btn pri" id="s-guardar-dirs">Guardar direcciones</button></div>
     </div>
+    <div class="tarjeta">
+      <strong>Datos para la hoja de registro de jornada</strong>
+      <p class="sub" style="margin-top:6px;font-size:.85rem">Salen en la cabecera de la hoja mensual que se imprime y firma. A cada empleado se le pone el centro de su lugar de trabajo principal. El C.C.C. es el código de cuenta de cotización del centro (cambia según la provincia).</p>
+      <div class="grid2">
+        <div><label>Empresa (razón social)</label><input id="s-emp-razon" placeholder="COLCHONERIA BLAZQUEZ, S.L."></div>
+        <div><label>C.I.F.</label><input id="s-emp-cif" placeholder="B00000000"></div>
+      </div>
+      <div id="s-centros-leg" style="margin-top:6px"></div>
+      <div class="fila-btn" style="justify-content:flex-start"><button class="btn pri" id="s-guardar-leg">Guardar datos</button></div>
+    </div>
     <div class="tarjeta" id="s-correo-tarjeta">
       <strong>Correo para las nóminas</strong>
       <label>Dirección del script de Google que envía los correos (empieza por https://script.google.com/…)</label>
@@ -560,7 +590,12 @@ function textoFaltas(lista){   // "1 repartidor" / "2 repartidores y 1 dependien
   return partes.length>1 ? partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1] : (partes[0]||'');
 }
 const DIRECCIONES_INICIALES = {'Valladolid':'Paseo de Zorrilla, 15, Valladolid'};
-const direccionDe = L => ((CONFIG && CONFIG.direcciones) || {})[L] ?? DIRECCIONES_INICIALES[L] ?? '';
+// Datos legales para la hoja mensual de registro de jornada (Ajustes → Datos para la hoja de registro de jornada)
+const EMPRESA_INICIAL = {razon:'COLCHONERIA BLAZQUEZ, S.L.', cif:'B13721618'};
+const CENTROS_LEG_INICIALES = {'Valladolid':{nombre:'COLCHONERIA BLAZQUEZ SL - VALLAD', ccc:'47/1119582/88', localidad:'VALLADOLID'}};
+const empresaLeg = () => ({...EMPRESA_INICIAL, ...((CONFIG && CONFIG.empresa) || {})});
+const centroLeg = L => ({nombre:'', ccc:'', localidad:'', ...(CENTROS_LEG_INICIALES[L]||{}), ...(((CONFIG && CONFIG.centrosLeg) || {})[L] || {})});
+const direccionDe = L =>((CONFIG && CONFIG.direcciones) || {})[L] ?? DIRECCIONES_INICIALES[L] ?? '';
 const opcLugares = () => LUGARES().map(t=>`<option>${esc(t)}</option>`).join('');
 const PIN_INICIAL = '0000';                    // PIN provisional de todos los empleados nuevos (lo cambian al entrar)
 const MAX_INTENTOS = 5, BLOQUEO_SEG = 30;      // protección contra probar PINs
@@ -1248,6 +1283,9 @@ function rellenarSelects(){
   $('#s-inicio').value = CONFIG.inicioFichaje || '';
   $('#s-correo-url').value = CONFIG.urlCorreo || '';
   $('#s-dirs').innerHTML = LUGARES().map(L=>`<div><label>${esc(L)}</label><input data-dir="${esc(L)}" value="${esc(direccionDe(L))}" placeholder="Calle, número, ciudad"></div>`).join('');
+  $('#s-emp-razon').value = empresaLeg().razon; $('#s-emp-cif').value = empresaLeg().cif;
+  $('#s-centros-leg').innerHTML = '<table style="width:100%"><tr><th style="text-align:left">Lugar</th><th style="text-align:left">Nombre del centro en la hoja</th><th style="text-align:left">C.C.C.</th><th style="text-align:left">Localidad (para «En …, a …»)</th></tr>'
+    + LUGARES().map(L=>{ const c=centroLeg(L); return `<tr><td style="padding:3px 8px 3px 0"><b>${esc(L)}</b></td><td style="padding:3px"><input data-leg="${esc(L)}" data-k="nombre" value="${esc(c.nombre)}"></td><td style="padding:3px"><input data-leg="${esc(L)}" data-k="ccc" value="${esc(c.ccc)}" placeholder="00/0000000/00"></td><td style="padding:3px"><input data-leg="${esc(L)}" data-k="localidad" value="${esc(c.localidad)}"></td></tr>`; }).join('') + '</table>';
   if(!$('#i-mes').value){ const n=new Date(); $('#i-mes').value=n.getFullYear()+'-'+pad(n.getMonth()+1); }
 }
 
@@ -1599,26 +1637,52 @@ $('#i-gen').onclick=async ()=>{
   let ids = sel ? [sel] : empOrdenados().filter(([id,e])=>(estaActivo(e) && !e.sinFichaje) || regs.some(r=>r.empId===id)).map(([id])=>id);
   if(!ids.length) return toast('No hay empleados');
   const nomMes=new Date(y,mo-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const emp=empresaLeg(), fest=festivosSet(), faltan=[];
+  const hm = (ts, k) => ts ? hhmm(ts) : (k===hoyStr() ? '' : '¿?');   // salida aún abierta hoy: en blanco
   let html='';
   ids.forEach(id=>{
-    const e=EMPLEADOS[id]||{nombre:'?'}; let total=0, filas='';
+    const e=EMPLEADOS[id]||{nombre:'?'}, p=PERFILES[id]||{}, am=mapaAusencias(AUSENCIAS[id]);
+    const lug=lugaresDe(e)[0]||'', cen=lug?centroLeg(lug):{nombre:'',ccc:'',localidad:''};
+    const nomTrab=(p.nombreCompleto||e.nombre).toUpperCase();
+    const falta=[!p.nombreCompleto&&'apellidos y nombre', !p.dni&&'N.I.F.', !p.nss&&'Nº afiliación', !cen.ccc&&'C.C.C. del centro'].filter(Boolean);
+    if(falta.length) faltan.push(e.nombre+' ('+falta.join(', ')+')');
+    let total=0, filas='';
     for(let dd=1; dd<=nd; dd++){
       const k=y+'-'+pad(mo)+'-'+pad(dd);
-      const rs=regs.filter(r=>r.empId===id && claveDia(r.ts)===k);
-      const c=calcularDia(rs); total+=c.neto;
-      const fecha=new Date(y,mo-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'2-digit'});
-      const tr=c.tramos.map(([a,b])=>(a?hhmm(a):'¿?')+' – '+(b?hhmm(b):'¿?')).join('<br>');
-      filas+=`<tr><td>${fecha}</td><td>${tr}</td><td>${c.pausa?dur(c.pausa):''}</td><td style="text-align:right">${c.neto?dur(c.neto):''}</td><td>${esc(c.inc.join('; '))}</td></tr>`;
+      const c=calcularDia(regs.filter(r=>r.empId===id && claveDia(r.ts)===k)); total+=c.neto;
+      // Mañana: tramos que empiezan antes de las 15:00; tarde: el resto. Si hay varios en el mismo turno, entrada del primero y salida del último.
+      const man=[], tar=[];
+      c.tramos.forEach(t=>{ const ref=t[0]||t[1]; (new Date(ref).getHours()<15?man:tar).push(t); });
+      const celdas=l=>l.length ? `<td>${hm(l[0][0],k)}</td><td>${hm(l[l.length-1][1],k)}</td>` : '<td></td><td></td>';
+      const aus=am.get(k), esFest=fest.has(k), dom=new Date(y,mo-1,dd).getDay()===0;
+      const marca = !c.tramos.length && (aus ? (TIPOS_AUS[aus]||aus).toUpperCase() : esFest ? 'FESTIVO' : '');
+      filas+=`<tr${dom||esFest?' class="dom"':''}><td class="d">${dd}</td>${marca?`<td colspan="4" class="marca">${esc(marca)}</td>`:celdas(man)+celdas(tar)}<td class="h">${c.neto?dur(c.neto):''}</td><td></td></tr>`;
     }
-    html+=`<div class="hoja"><h1>Registro diario de jornada — ${esc(nomMes)}</h1>
-      <div>Empresa: <b>Colchonería Blázquez S.L.</b> &nbsp;·&nbsp; Trabajador/a: <b>${esc(e.nombre)}</b>${lugaresDe(e).length?' &nbsp;·&nbsp; Centro de trabajo: '+esc(lugaresDe(e).join(', ')):''}</div><br>
-      <table style="width:100%;border-collapse:collapse"><tr><th>Día</th><th>Entrada – Salida</th><th>Pausas</th><th>Horas</th><th>Observaciones</th></tr>${filas}
-      <tr><td colspan="3"><b>Total mes</b></td><td style="text-align:right"><b>${dur(total)}</b></td><td></td></tr></table>
-      ${regs.some(r=>r.empId===id && r.desde && r.ts<r.desde) ? `<p style="font-size:9.5px;color:#555">Cuando ficha la entrada antes de su hora de entrada, las horas se cuentan desde la hora de entrada de su horario. Las horas mostradas en la tabla son las fichadas.</p>` : ''}
-      ${regs.some(r=>r.empId===id && r.margen) ? `<p style="font-size:9.5px;color:#555">Las horas incluyen un margen de entrada de ${[...new Set(regs.filter(r=>r.empId===id&&r.margen).map(r=>r.margen))].join('/')} min por fichaje de entrada (tiempo de encendido del dispositivo). Las horas de entrada mostradas son las fichadas.</p>` : ''}
-      <p style="font-size:9.5px;color:#555">Registro de jornada conforme al art. 34.9 del Estatuto de los Trabajadores. Los registros se conservan durante cuatro años.</p>
-      <div class="firmas"><div>Firma de la empresa</div><div>Firma del trabajador/a</div></div></div>`;
+    html+=`<div class="hoja hoja-rj">
+      <h1>Listado Resumen mensual del registro de jornada (detalle horario)</h1>
+      <table class="cab-rj">
+        <tr><td class="et">Empresa:</td><td>${esc(emp.razon)}</td><td class="et">Trabajador:</td><td>${esc(nomTrab)}</td></tr>
+        <tr><td class="et">C.I.F./N.I.F.:</td><td>${esc(emp.cif)}</td><td class="et">N.I.F.:</td><td>${esc((p.dni||'').toUpperCase())}</td></tr>
+        <tr><td class="et">Centro de Trabajo:</td><td>${esc(cen.nombre||lug)}</td><td class="et">Nº Afiliación:</td><td>${esc(p.nss||'')}</td></tr>
+        <tr><td class="et">C.C.C.:</td><td>${esc(cen.ccc)}</td><td class="et">Mes y Año:</td><td>${pad(mo)}/${y}</td></tr>
+      </table>
+      <table class="dias-rj">
+        <tr><th rowspan="2" style="width:7%">DIA</th><th colspan="2">MAÑANAS</th><th colspan="2">TARDES</th><th rowspan="2" style="width:10%">HORAS</th><th rowspan="2" style="width:27%">FIRMA DEL TRABAJADOR / A</th></tr>
+        <tr><th>ENTRADA</th><th>SALIDA</th><th>ENTRADA</th><th>SALIDA</th></tr>
+        ${filas}
+        <tr class="tot"><td>TOTAL<br>HRAS.</td><td colspan="4"></td><td class="h"><b>${dur(total)}</b></td><td></td></tr>
+      </table>
+      <div class="firmas-rj"><div>Firma de la empresa:</div><div>Firma del trabajador:</div></div>
+      <div class="lugar-rj">En <span style="width:38%">${esc(cen.localidad)}</span> ,a <span style="width:10%">${nd}</span> de <span style="width:22%">${MESES[mo-1]}</span> de <span style="width:9%">${y}</span></div>
+      <div class="legal-rj">
+        ${regs.some(r=>r.empId===id && r.desde && r.ts<r.desde) ? '<p>Cuando ficha la entrada antes de su hora de entrada, las horas se cuentan desde la hora de entrada de su horario. Las horas de entrada mostradas son las fichadas.</p>' : ''}
+        ${regs.some(r=>r.empId===id && r.margen) ? `<p>Las horas incluyen un margen de entrada de ${[...new Set(regs.filter(r=>r.empId===id&&r.margen).map(r=>r.margen))].join('/')} min por fichaje de entrada (tiempo de encendido del dispositivo). Las horas de entrada mostradas son las fichadas.</p>` : ''}
+        <p>Registro realizado en cumplimiento del Art. 34.9 del texto refundido de la Ley del Estatuto de los Trabajadores.</p>
+        <p>La empresa conservará los registros a que se refiere este precepto durante cuatro años y permanecerán a disposición de las personas trabajadoras, de sus representantes legales y de la Inspección de Trabajo y Seguridad Social.</p>
+      </div></div>`;
   });
+  if(faltan.length && !await confirmar('Faltan datos en la hoja de: '+faltan.join(' · ')+'. Puedes rellenarlos en la ficha del empleado y en Ajustes. ¿Imprimir igualmente?','Imprimir igualmente')) return;
   $('#print').innerHTML=html; document.body.classList.add('imprimiendo');
   setTimeout(()=>{ window.print(); document.body.classList.remove('imprimiendo'); }, 100);
 };
@@ -1697,9 +1761,9 @@ function formEmpleado(id){
 
     <div class="seccion">Datos personales</div>
     <div class="grid2">
-      ${inp('nombreCompleto','Nombre y apellidos')}
-      ${inp('dni','DNI / NIE')}
-      ${inp('nss','Nº afiliación Seguridad Social')}
+      ${inp('nombreCompleto','Apellidos, Nombre <span style="font-weight:400">(así sale en la hoja de registro)</span>','placeholder="PEREZ MIGUEL, MARIA CONCEPCION"')}
+      ${inp('dni','DNI / NIE (N.I.F.)','placeholder="71126387Z"')}
+      ${inp('nss','Nº afiliación Seguridad Social','placeholder="47/10010901/40"')}
       ${inp('nacimiento','Fecha de nacimiento','type="date"')}
       ${inp('telefono','Teléfono','type="tel"')}
       ${inp('email','Email personal (aquí le llegan las nóminas)','type="email"')}
@@ -2636,6 +2700,10 @@ $('#s-reset').onclick=async ()=>{ if(await confirmar('Se borrarán todos los emp
 $('#s-guardar-dirs').onclick=async ()=>{
   const d={}; document.querySelectorAll('#s-dirs [data-dir]').forEach(i=>{ d[i.dataset.dir]=i.value.trim(); });
   await DB.guardarConfig({direcciones:d}); CONFIG=await DB.leerConfig(); toast('Direcciones guardadas', true); pintarCentros();
+};
+$('#s-guardar-leg').onclick=async ()=>{
+  const c={}; document.querySelectorAll('#s-centros-leg [data-leg]').forEach(i=>{ (c[i.dataset.leg]=c[i.dataset.leg]||{})[i.dataset.k]=i.value.trim(); });
+  await DB.guardarConfig({empresa:{razon:$('#s-emp-razon').value.trim(), cif:$('#s-emp-cif').value.trim().toUpperCase()}, centrosLeg:c}); CONFIG=await DB.leerConfig(); toast('Datos guardados', true);
 };
 $('#s-guardar-inicio').onclick=async ()=>{ await DB.guardarConfig({inicioFichaje:$('#s-inicio').value||null}); CONFIG=await DB.leerConfig(); toast('Guardado', true); pintarResumen(); };
 $('#s-horas0').onclick=async ()=>{ if(await confirmar('Se borrarán todos los fichajes de prueba y las horas previstas empezarán a contar desde hoy. Los empleados, sus fichas, vacaciones y ajustes se quedan como están.','Sí, poner a cero')){ DB.borrarFichajes(); await DB.guardarConfig({inicioFichaje:hoyStr()}); CONFIG=await DB.leerConfig(); $('#s-inicio').value=CONFIG.inicioFichaje; toast('Horas a cero. Se empieza a contar desde hoy.', true); buscar(); pintarResumen(); escucharHoy(); } };
